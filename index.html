@@ -58,9 +58,6 @@ button.sub:disabled,button.main:disabled{opacity:.45;cursor:default}
 .title{flex:none;font-weight:900;font-size:1.7rem;letter-spacing:.06em;text-align:center;margin:0;color:var(--ink);line-height:1.3}
 .title span{color:var(--imo)}
 .lead{text-align:center;color:var(--ink2);margin:0;font-size:.95rem;line-height:1.7}
-.fsrow{display:flex;gap:6px;align-items:center;justify-content:center;font-size:.85rem;color:var(--ink2);flex-wrap:wrap}
-.fsrow button{all:unset;box-sizing:border-box;cursor:pointer;min-width:52px;min-height:48px;display:grid;place-items:center;border-radius:10px;border:2px solid var(--line);background:var(--paper);font-weight:900;color:var(--ink)}
-.fsrow button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .langs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .langs button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 12px;border-radius:22px;border:2px solid var(--line);background:var(--paper);font-weight:700;font-size:.9rem}
 .langs button[aria-pressed="true"]{background:var(--imo);color:#fff;border-color:var(--imo)}
@@ -1771,7 +1768,6 @@ const cname = (id) => G.name(id, L), cdesc = (id) => G.desc(id, L);
 function fsGet() { return A11y.fs(); } // 文字の大きさは見やすさの設定（全ゲーム共通。sync-template の migrateFs）
 function fsSet(v) { A11y.set("fs", v); } // 共通の設定を変える（html の a11y-fs1〜3 も替わる）
 A11y.fsFrom(FSKEY, 2); // 前にこのゲームで選んだ大きさを引き継ぐ
-document.addEventListener("a11ychange", (e) => { if (e.detail && e.detail.key === "fs") document.querySelectorAll(".fsrow button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.fs === e.detail.value))); }); // 見やすさの窓で変えても、ホームの「文字」の印をそろえる
 
 // ---- 日付（日本時間。だれでも同じお客さん）----
 const jstNow = () => new Date(Date.now() + 9 * 3600e3);
@@ -1893,14 +1889,13 @@ function home() {
   wide(false); applyLang();
   const s = load(), k = todayKey(), done = s.days[k], hdone = s.hdays[k];
   for (const m of Object.keys(s.runs)) { const r = s.runs[m]; if (m !== "p" && m !== "e" && r && doneOf(r)) { MODE = m; return finish(); } }
-  const late = lateDays(s, k), ag = achGot(s).length, fs = fsGet(), tip = tipOf(k), nk = tally(s).kinds;
+  const late = lateDays(s, k), ag = achGot(s).length, tip = tipOf(k), nk = tally(s).kinds;
   const rd = s.runs.d && s.runs.d.date === k ? s.runs.d : null, rh = s.runs.h && s.runs.h.date === k ? s.runs.h : null, re = s.runs.e || null;
   const st = streak(s.days), rv = Math.min(5, Depth.due().filter(G.validTag).length); // 復習は1回5人まで（startRun の r と同じ数）
   app.innerHTML = `
     <div class="langs" role="group" aria-label="Language / 言語">${G.LANGS.map((l) => `<button data-l="${l}" aria-pressed="${l === L}" lang="${l}">${T[l].lang}</button>`).join("")}</div>
     <div class="logo">${IMO}<h1 class="title">${t("title1")}<span>${t("title2")}</span></h1></div>
     <p class="lead" data-a11y-say>${esc(t("lead"))}</p>
-    <div class="fsrow" role="group" aria-label="${esc(t("fs"))}">${t("fs")}${[1, 2, 3].map((n) => `<button data-fs="${n}" aria-pressed="${fs === n}" aria-label="${esc(t("fs") + " " + t("fsN")[n - 1])}"${n > 1 ? ` style="font-size:${n === 2 ? 1.15 : 1.3}em"` : ""}>${L === "en" ? "A" : L === "zh" ? "字" : L === "ko" ? "가" : "あ"}</button>`).join("")}</div>
     <div class="tip" id="tip"><b>${esc(t("tipT"))}：${esc(tip[0])}</b><br>${esc(tip[1])}</div>
     ${done ? `<div class="share">${esc(t("today"))}　${done.m.map(sq).join("")}</div>` : ""}
     <button class="main" id="go-d">${done ? t("goDres") : rd ? t("goDcont")(rd.res.length + 1) : `${t("goD")} <small>${t("goDsub")(dayNo(k))}</small>`}</button>
@@ -1913,7 +1908,6 @@ function home() {
     <div class="stats"><div><b>${playedDays(s)}</b><small>${t("stPlayed")}</small></div><div><b>${s.plans || 0}</b><small>${t("stPlans")}</small></div><div><b>${st >= 1 ? st : "—"}</b><small>${st >= 1 ? t("stStreak") : t("stStreak0")}</small></div></div>
     ${footer()}`;
   document.querySelectorAll(".langs button").forEach((b) => (b.onclick = () => { setLang(b.dataset.l); home(); }));
-  document.querySelectorAll(".fsrow button").forEach((b) => (b.onclick = () => { fsSet(+b.dataset.fs); home(); }));
   $("go-d").onclick = () => (k !== todayKey() ? home() : done ? result("d", k) : startRun("d")); // 画面を開いたまま0時を過ぎたら、今日の状態に描き直す
   $("go-h").onclick = () => (k !== todayKey() ? home() : hdone ? result("h", k) : startRun("h"));
   $("go-e").onclick = () => startRun("e");
