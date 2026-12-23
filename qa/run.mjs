@@ -141,6 +141,9 @@ const url = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const errors = [];
 const TODAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+// 0時をまたぐ実行でも、検査の「今日」とページの「今日」がずれないよう、どの context も始めに決めた今日の昼で時計を止める（shared-workflows incidents/2026-12-01-qa-midnight-crossing.md）
+const unpinnedBrowser = Object.create(browser);
+{ const nc = browser.newContext.bind(browser); unpinnedBrowser.newContext = nc; browser.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(TODAY + "T03:00:00Z")); return c; }; }
 async function newPage(w = 390, ctx, q = "?lang=ja") {
   const c = ctx || await browser.newContext({ viewport: { width: w, height: 800 }, locale: "ja-JP" });
   await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -266,7 +269,7 @@ try {
     await ctx.close(); }
   // 引き継ぎコード
   { const sample = { "kwd-v1": JSON.stringify({ v: 1, tut: true, days: { "2026-11-28": { m: [0, 1, 0], s: [90, 80, 88] } }, hdays: {}, adays: {}, dex: { kura: 2, kitain: 1, tomari: 1 }, runs: {}, kofi: {}, ach: {}, ebest: 3, plans: 4, t: 1 }), "kwd-fs": "3", "kwd-lang": "en", "kwd-depth": JSON.stringify({ v: 1, rv: { "n|x1": { s: 1, due: "2026-11-30", t: 5 } } }) };
-    await checkTransfer({ browser, url: url + "?lang=ja", game: "kawagoe-1day", sample, check, open: async (pg) => { await firstClose(pg); } }); }
+    await checkTransfer({ browser: unpinnedBrowser, url: url + "?lang=ja", game: "kawagoe-1day", sample, check, open: async (pg) => { await firstClose(pg); } }); }
 } catch (e) { check("ブラウザでの検査が最後まで動く", false, e.stack.split("\n").slice(0, 3).join(" ")); }
 await browser.close();
 server.close();
